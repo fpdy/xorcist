@@ -1,5 +1,3 @@
-//! jj VCS integration module.
-
 pub mod graph_log;
 pub mod repo;
 pub mod runner;

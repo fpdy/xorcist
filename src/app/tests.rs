@@ -1,5 +1,3 @@
-//! Tests for App.
-
 use super::*;
 use crate::error::XorcistError;
 use crate::jj::{GraphLog, JjBackend, JjRunner};
@@ -10,12 +8,8 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 fn make_graph_log(count: usize) -> GraphLog {
-    // Create a simple graph log with N commits
-    // change_id must be 8 lowercase letters to be parsed correctly
-    // Use letter-only IDs (a-z) since the regex requires [a-z]{8}
     let mut output = String::new();
     for i in 0..count {
-        // Generate 8-char lowercase letter ID using base-26 encoding
         let id = index_to_change_id(i);
         output.push_str(&format!("@  {id} Author {i}h Entry {i}\n"));
     }
@@ -23,7 +17,6 @@ fn make_graph_log(count: usize) -> GraphLog {
 }
 
 fn index_to_change_id(i: usize) -> String {
-    // Generate an 8-character ID using only lowercase letters a-z
     let mut id = String::with_capacity(8);
     let mut n = i;
     for _ in 0..8 {
@@ -65,7 +58,6 @@ fn test_navigation() {
     app.select_next();
     assert_eq!(app.selected, 2);
 
-    // Should not go past the end
     app.select_next();
     assert_eq!(app.selected, 2);
 
@@ -96,11 +88,9 @@ fn test_page_navigation() {
     app.page_up(3);
     assert_eq!(app.selected, 7);
 
-    // Page down past the end
     app.page_down(100);
     assert_eq!(app.selected, count - 1);
 
-    // Page up past the beginning
     app.page_up(100);
     assert_eq!(app.selected, 0);
 }
@@ -110,7 +100,6 @@ fn test_empty_entries() {
     let graph_log = GraphLog::default();
     let mut app = App::new(graph_log, "/repo".to_string(), make_runner());
 
-    // Should not panic on empty list
     app.select_next();
     app.select_previous();
     app.select_first();
@@ -130,15 +119,12 @@ fn test_view_transitions() {
     assert_eq!(app.view, View::Log);
     assert!(app.detail_state.is_none());
 
-    // Note: open_detail would fail without a real jj repo
-    // We just test close_detail here
     app.view = View::Detail;
     app.detail_state = Some(DetailState {
         show_output: ShowOutput {
             change_id: "abc123".to_string(),
             change_id_prefix: "abc".to_string(),
             change_id_rest: "123".to_string(),
-            commit_id: "def456".to_string(),
             commit_id_prefix: "def".to_string(),
             commit_id_rest: "456".to_string(),
             author: "Test".to_string(),
@@ -304,7 +290,6 @@ fn test_detail_scroll() {
             change_id: "abc123".to_string(),
             change_id_prefix: "abc".to_string(),
             change_id_rest: "123".to_string(),
-            commit_id: "def456".to_string(),
             commit_id_prefix: "def".to_string(),
             commit_id_rest: "456".to_string(),
             author: "Test".to_string(),
@@ -323,7 +308,6 @@ fn test_detail_scroll() {
     app.detail_scroll_up(2);
     assert_eq!(app.detail_state.as_ref().unwrap().scroll, 6);
 
-    // Scroll up past beginning
     app.detail_scroll_up(100);
     assert_eq!(app.detail_state.as_ref().unwrap().scroll, 0);
 }
@@ -337,7 +321,6 @@ fn test_set_detail_content_height() {
             change_id: "abc123".to_string(),
             change_id_prefix: "abc".to_string(),
             change_id_rest: "123".to_string(),
-            commit_id: "def456".to_string(),
             commit_id_prefix: "def".to_string(),
             commit_id_rest: "456".to_string(),
             author: "Test".to_string(),
@@ -350,7 +333,6 @@ fn test_set_detail_content_height() {
         content_height: 0,
     });
 
-    // Setting height should clamp scroll
     app.set_detail_content_height(20);
     assert_eq!(app.detail_state.as_ref().unwrap().content_height, 20);
     assert_eq!(app.detail_state.as_ref().unwrap().scroll, 19);
@@ -362,7 +344,6 @@ fn test_should_load_more_not_pending() {
     let mut app = App::new(graph_log, "/repo".to_string(), make_runner());
     app.set_log_limit(Some(100));
 
-    // No pending request
     assert!(!app.should_load_more());
 }
 
@@ -373,12 +354,10 @@ fn test_should_load_more_near_end() {
     let mut app = App::new(graph_log, "/repo".to_string(), make_runner());
     app.set_log_limit(Some(count));
 
-    // Verify we have the expected number of commits
     assert_eq!(app.commit_count(), count);
     assert!(app.has_more_entries);
 
-    // Move near the end and request load
-    app.selected = 95; // 5 from end, within LOAD_MORE_THRESHOLD (50)
+    app.selected = 95;
     app.request_load_more_check();
 
     assert!(app.should_load_more());
@@ -390,8 +369,7 @@ fn test_should_load_more_not_near_end() {
     let mut app = App::new(graph_log, "/repo".to_string(), make_runner());
     app.set_log_limit(Some(100));
 
-    // Stay at the beginning
-    app.selected = 10; // 90 from end, outside LOAD_MORE_THRESHOLD
+    app.selected = 10;
     app.request_load_more_check();
 
     assert!(!app.should_load_more());
@@ -401,12 +379,11 @@ fn test_should_load_more_not_near_end() {
 fn test_should_load_more_all_mode() {
     let graph_log = make_graph_log(100);
     let mut app = App::new(graph_log, "/repo".to_string(), make_runner());
-    app.set_log_limit(None); // --all mode
+    app.set_log_limit(None);
 
     app.selected = 95;
     app.request_load_more_check();
 
-    // Should not load in --all mode
     assert!(!app.should_load_more());
 }
 
@@ -416,7 +393,6 @@ fn test_should_load_more_no_more_entries() {
     let mut app = App::new(graph_log, "/repo".to_string(), make_runner());
     app.set_log_limit(Some(100));
 
-    // Fewer entries than limit means no more available
     assert!(!app.has_more_entries);
 
     app.selected = 45;
@@ -441,7 +417,7 @@ fn test_start_loading_clears_pending() {
 
     app.start_loading();
     assert!(app.is_loading_more);
-    assert!(!app.should_load_more()); // pending cleared, is_loading_more blocks
+    assert!(!app.should_load_more());
 }
 
 #[test]
@@ -472,16 +448,12 @@ fn test_ensure_selected_visible() {
     let graph_log = make_graph_log(20);
     let mut app = App::new(graph_log, "/repo".to_string(), make_runner());
 
-    // Initial state
     assert_eq!(app.scroll_offset, 0);
 
-    // Select item beyond viewport
     app.selected = 15;
     app.ensure_selected_visible(10);
 
-    // Get the actual line index for the selected commit
     let line_idx = app.selected_line_index().unwrap();
-    // Selected line should be visible in viewport of 10
     assert!(
         app.scroll_offset <= line_idx,
         "scroll_offset {} should be <= line_idx {}",
@@ -495,8 +467,6 @@ fn test_ensure_selected_visible() {
         line_idx
     );
 }
-
-// === DiffState tests ===
 
 use crate::jj::{DiffEntry, DiffStatus};
 
@@ -535,7 +505,6 @@ fn test_diff_state_selected_file() {
     state.selected = 2;
     assert_eq!(state.selected_file().unwrap().path, "src/file2.rs");
 
-    // Out of bounds
     state.selected = 10;
     assert!(state.selected_file().is_none());
 }
@@ -564,14 +533,12 @@ fn test_diff_select_navigation() {
     app.diff_select_next();
     assert_eq!(app.diff_state.selected, 4);
 
-    // Should not go past the end
     app.diff_select_next();
     assert_eq!(app.diff_state.selected, 4);
 
     app.diff_select_previous();
     assert_eq!(app.diff_state.selected, 3);
 
-    // Should not go below 0
     app.diff_state.selected = 0;
     app.diff_select_previous();
     assert_eq!(app.diff_state.selected, 0);
@@ -593,7 +560,6 @@ fn test_diff_scroll() {
     app.diff_scroll_up(3);
     assert_eq!(app.diff_state.diff_scroll, 12);
 
-    // Should not go below 0
     app.diff_scroll_up(100);
     assert_eq!(app.diff_state.diff_scroll, 0);
 }
@@ -603,13 +569,11 @@ fn test_clamp_diff_scroll() {
     let graph_log = GraphLog::default();
     let mut app = App::new(graph_log, "/repo".to_string(), make_runner());
     app.diff_state.diff_lines = vec!["line".to_string(); 50];
-    app.diff_state.diff_scroll = 100; // Beyond content
+    app.diff_state.diff_scroll = 100;
 
-    // Visible height 20, content 50 -> max_scroll = 30
     app.clamp_diff_scroll(20);
     assert_eq!(app.diff_state.diff_scroll, 30);
 
-    // Already within bounds
     app.diff_state.diff_scroll = 10;
     app.clamp_diff_scroll(20);
     assert_eq!(app.diff_state.diff_scroll, 10);
@@ -621,25 +585,20 @@ fn test_ensure_diff_file_visible() {
     let mut app = App::new(graph_log, "/repo".to_string(), make_runner());
     app.diff_state = DiffState::new("abcd1234".to_string(), make_diff_entries(20));
 
-    // Initial state
     assert_eq!(app.diff_state.file_scroll, 0);
 
-    // Select item beyond viewport (visible_height = 5)
     app.diff_state.selected = 10;
     app.ensure_diff_file_visible(5);
-    // selected 10 should be visible: file_scroll should be 10 - 4 = 6
     assert_eq!(app.diff_state.file_scroll, 6);
 
-    // Select item above current viewport
     app.diff_state.selected = 2;
     app.ensure_diff_file_visible(5);
     assert_eq!(app.diff_state.file_scroll, 2);
 
-    // Item within viewport should not change scroll
     app.diff_state.file_scroll = 5;
     app.diff_state.selected = 7;
     app.ensure_diff_file_visible(5);
-    assert_eq!(app.diff_state.file_scroll, 5); // 7 is within [5, 10)
+    assert_eq!(app.diff_state.file_scroll, 5);
 }
 
 #[test]
@@ -649,7 +608,6 @@ fn test_ensure_diff_file_visible_zero_height() {
     app.diff_state = DiffState::new("abcd1234".to_string(), make_diff_entries(10));
     app.diff_state.file_scroll = 5;
 
-    // Zero height should not panic or change scroll
     app.ensure_diff_file_visible(0);
     assert_eq!(app.diff_state.file_scroll, 5);
 }

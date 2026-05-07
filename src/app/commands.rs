@@ -1,5 +1,3 @@
-//! jj command execution methods for App.
-
 use std::sync::mpsc;
 use std::thread;
 
@@ -9,7 +7,6 @@ use crate::jj::{JjBackend, fetch_diff_file, fetch_graph_log, parse_diff_summary}
 use super::{App, CommandResult, DiffState, JobKind, JobResult, ModalState, PendingAction, View};
 
 impl App {
-    /// Handle command result (store for status display).
     pub(super) fn handle_command_result(&mut self, result: Result<CommandResult, XorcistError>) {
         match result {
             Ok(cmd_result) => {
@@ -109,7 +106,6 @@ impl App {
         }
     }
 
-    /// Show confirmation dialog for abandon.
     pub fn show_abandon_confirm(&mut self) {
         if let Some(change_id) = self.selected_change_id() {
             let description = self.selected_description().unwrap_or_default();
@@ -120,7 +116,6 @@ impl App {
         }
     }
 
-    /// Show confirmation dialog for squash.
     pub fn show_squash_confirm(&mut self) {
         if let Some(change_id) = self.selected_change_id() {
             let description = self.selected_description().unwrap_or_default();
@@ -131,23 +126,19 @@ impl App {
         }
     }
 
-    /// Get the parsed description of the selected commit.
     fn selected_description(&self) -> Option<String> {
         let line_idx = self.selected_line_index()?;
         self.graph_log.lines[line_idx].description.clone()
     }
 
-    /// Show confirmation dialog for git push.
     pub fn show_push_confirm(&mut self) {
         self.modal = ModalState::Confirm(PendingAction::GitPush);
     }
 
-    /// Show confirmation dialog for undo.
     pub fn show_undo_confirm(&mut self) {
         self.modal = ModalState::Confirm(PendingAction::Undo);
     }
 
-    /// Confirm and execute the pending action.
     pub fn confirm_action(&mut self) -> Result<(), XorcistError> {
         let action = match std::mem::take(&mut self.modal) {
             ModalState::Confirm(action) => action,
@@ -180,13 +171,11 @@ impl App {
         Ok(())
     }
 
-    /// Execute `jj git fetch`.
     pub fn execute_git_fetch(&mut self) -> Result<(), XorcistError> {
         self.start_command_and_refresh(JobKind::GitFetch, |runner| runner.execute_git_fetch());
         Ok(())
     }
 
-    /// Execute `jj new` on the selected revision.
     pub fn execute_new(&mut self) -> Result<(), XorcistError> {
         let Some(change_id) = self.selected_change_id() else {
             return Ok(());
@@ -198,7 +187,6 @@ impl App {
         Ok(())
     }
 
-    /// Execute `jj new -m` with the given message.
     pub fn execute_new_with_message(&mut self, message: &str) -> Result<(), XorcistError> {
         let Some(change_id) = self.selected_change_id() else {
             return Ok(());
@@ -215,7 +203,6 @@ impl App {
         Ok(())
     }
 
-    /// Execute `jj edit` on the selected revision.
     pub fn execute_edit(&mut self) -> Result<(), XorcistError> {
         let Some(change_id) = self.selected_change_id() else {
             return Ok(());
@@ -227,7 +214,6 @@ impl App {
         Ok(())
     }
 
-    /// Execute `jj describe -m` on the selected revision.
     pub fn execute_describe(&mut self, message: &str) -> Result<(), XorcistError> {
         let Some(change_id) = self.selected_change_id() else {
             return Ok(());
@@ -240,7 +226,6 @@ impl App {
         Ok(())
     }
 
-    /// Execute `jj bookmark set` on the selected revision.
     pub fn execute_bookmark_set(&mut self, name: &str) -> Result<(), XorcistError> {
         if name.is_empty() {
             self.last_command_result = Some(CommandResult {
@@ -260,7 +245,6 @@ impl App {
         Ok(())
     }
 
-    /// Execute `jj rebase -d` on the selected revision.
     pub fn execute_rebase(&mut self, destination: &str) -> Result<(), XorcistError> {
         let destination = destination.trim();
         if destination.is_empty() {
@@ -281,7 +265,6 @@ impl App {
         Ok(())
     }
 
-    /// Open diff view for the current detail state.
     pub fn open_diff_view(&mut self) -> Result<(), XorcistError> {
         let Some(detail) = &self.detail_state else {
             return Ok(());
@@ -310,7 +293,6 @@ impl App {
         Ok(())
     }
 
-    /// Refresh diff text for the currently selected file.
     pub fn refresh_diff_text(&mut self) -> Result<(), XorcistError> {
         let Some(file) = self.diff_state.selected_file() else {
             self.diff_state.diff_lines = Vec::new();

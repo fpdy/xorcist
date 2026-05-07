@@ -1,12 +1,5 @@
-//! Action metadata used by help/status UI and consistency tests.
-//!
-//! This module intentionally does not drive command execution yet. Key dispatch
-//! remains in `keys.rs` until a fakeable jj backend seam exists.
-
-/// Stable identifier for a user-visible action.
 pub type ActionId = &'static str;
 
-/// View or state scope where an action is meaningful.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ViewScope {
     Global,
@@ -15,7 +8,6 @@ pub enum ViewScope {
     Diff,
 }
 
-/// Event priority layer for an action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PriorityLayer {
     Input,
@@ -24,7 +16,6 @@ pub enum PriorityLayer {
     ActiveView,
 }
 
-/// Static metadata for help/status display and tests.
 #[derive(Debug, Clone, Copy)]
 pub struct ActionSpec {
     pub id: ActionId,
@@ -38,7 +29,6 @@ pub struct ActionSpec {
 }
 
 impl ActionSpec {
-    /// Validate metadata shape without implying execution behavior.
     pub fn has_valid_metadata(&self) -> bool {
         matches!(
             self.view_scope,

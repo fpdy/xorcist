@@ -9,19 +9,16 @@ use ratatui::{
 use crate::app::App;
 use crate::ui::diff_status_presentation;
 
-/// Minimum width for horizontal (side-by-side) diff layout.
 pub(super) const MIN_WIDTH_FOR_HORIZONTAL_DIFF: u16 = 120;
 
-/// Render the diff view.
 pub(super) fn render_diff_view(frame: &mut Frame, app: &App) {
     let chunks = Layout::vertical([
-        Constraint::Length(1), // Title bar
-        Constraint::Min(3),    // Content
-        Constraint::Length(1), // Status bar
+        Constraint::Length(1),
+        Constraint::Min(3),
+        Constraint::Length(1),
     ])
     .split(frame.area());
 
-    // Title bar
     let change_id_short = if app.diff_state.change_id.len() >= 8 {
         &app.diff_state.change_id[..8]
     } else {
@@ -31,36 +28,24 @@ pub(super) fn render_diff_view(frame: &mut Frame, app: &App) {
     let title_bar = Paragraph::new(title).style(Style::default().bg(Color::Green).fg(Color::Black));
     frame.render_widget(title_bar, chunks[0]);
 
-    // Content: responsive layout based on width
-    // Ratio is 2:3 (file list : diff text)
     let content_area = chunks[1];
     if content_area.width >= MIN_WIDTH_FOR_HORIZONTAL_DIFF {
-        // Horizontal (side-by-side) layout for wide terminals
-        let content_chunks = Layout::horizontal([
-            Constraint::Ratio(2, 5), // File list (2/5 = 40%)
-            Constraint::Ratio(3, 5), // Diff text (3/5 = 60%)
-        ])
-        .split(content_area);
+        let content_chunks = Layout::horizontal([Constraint::Ratio(2, 5), Constraint::Ratio(3, 5)])
+            .split(content_area);
 
         render_diff_file_list(frame, content_chunks[0], app);
         render_diff_text(frame, content_chunks[1], app);
     } else {
-        // Vertical (stacked) layout for narrow terminals
-        let content_chunks = Layout::vertical([
-            Constraint::Ratio(2, 5), // File list (2/5 = 40%)
-            Constraint::Ratio(3, 5), // Diff text (3/5 = 60%)
-        ])
-        .split(content_area);
+        let content_chunks = Layout::vertical([Constraint::Ratio(2, 5), Constraint::Ratio(3, 5)])
+            .split(content_area);
 
         render_diff_file_list(frame, content_chunks[0], app);
         render_diff_text(frame, content_chunks[1], app);
     }
 
-    // Status bar
     render_diff_status_bar(frame, chunks[2]);
 }
 
-/// Render the file list in diff view.
 fn render_diff_file_list(frame: &mut Frame, area: Rect, app: &App) {
     let state = &app.diff_state;
     let mut lines: Vec<Line> = Vec::new();
@@ -99,9 +84,8 @@ fn render_diff_file_list(frame: &mut Frame, area: Rect, app: &App) {
     frame.render_widget(paragraph, area);
 }
 
-/// Render the diff text in diff view.
 fn render_diff_text(frame: &mut Frame, area: Rect, app: &App) {
-    let visible_height = area.height.saturating_sub(2) as usize; // Account for borders
+    let visible_height = area.height.saturating_sub(2) as usize;
 
     let state = &app.diff_state;
     let h_scroll = state.diff_h_scroll;
@@ -132,20 +116,17 @@ fn render_diff_text(frame: &mut Frame, area: Rect, app: &App) {
         return;
     }
 
-    // Build title with scroll indicator
     let title = if h_scroll > 0 {
         format!(" Diff (←{}) ", h_scroll)
     } else {
         " Diff ".to_string()
     };
 
-    // Use Paragraph::scroll for both vertical and horizontal scrolling
     let paragraph = Paragraph::new(lines)
         .block(Block::default().borders(Borders::ALL).title(title))
         .scroll((v_scroll as u16, h_scroll as u16));
     frame.render_widget(paragraph, area);
 
-    // Scrollbar
     let content_height = state.diff_lines.len();
     if content_height > visible_height {
         let scrollbar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
@@ -157,7 +138,6 @@ fn render_diff_text(frame: &mut Frame, area: Rect, app: &App) {
     }
 }
 
-/// Render the status bar for diff view.
 fn render_diff_status_bar(frame: &mut Frame, area: Rect) {
     let help_text = " j/k: select file  Ctrl+d/u: scroll  ←/→: pan  q/Esc: back  ?: help ";
     let status_bar =

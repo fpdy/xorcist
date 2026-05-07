@@ -9,45 +9,38 @@ use ratatui::{
 use crate::app::App;
 use crate::{jj::ShowOutput, ui::diff_status_presentation};
 
-/// Render the detail view.
 pub(super) fn render_detail_view(frame: &mut Frame, app: &App) {
     let Some(state) = &app.detail_state else {
         return;
     };
 
     let chunks = Layout::vertical([
-        Constraint::Length(1), // Title bar
-        Constraint::Min(3),    // Content
-        Constraint::Length(1), // Status bar
+        Constraint::Length(1),
+        Constraint::Min(3),
+        Constraint::Length(1),
     ])
     .split(frame.area());
 
-    // Title bar
     let change_id_short = &state.show_output.change_id[..8.min(state.show_output.change_id.len())];
     let title = format!(" Revision: {change_id_short} ");
     let title_bar =
         Paragraph::new(title).style(Style::default().bg(Color::Magenta).fg(Color::White));
     frame.render_widget(title_bar, chunks[0]);
 
-    // Content area
     let content_area = chunks[1];
     render_detail_content(frame, content_area, app);
 
-    // Status bar
     render_detail_status_bar(frame, chunks[2]);
 }
 
-/// Render the detail content with scrolling.
 fn render_detail_content(frame: &mut Frame, area: Rect, app: &App) {
     let Some(state) = &app.detail_state else {
         return;
     };
 
-    // Build content lines
     let lines = build_detail_lines(&state.show_output);
     let content_height = lines.len();
 
-    // Get current scroll position.
     let scroll = app.detail_state.as_ref().map(|s| s.scroll).unwrap_or(0);
 
     let visible_height = area.height as usize;
@@ -59,7 +52,6 @@ fn render_detail_content(frame: &mut Frame, area: Rect, app: &App) {
         .block(Block::default().borders(Borders::LEFT | Borders::RIGHT));
     frame.render_widget(paragraph, area);
 
-    // Scrollbar
     if content_height > visible_height {
         let scrollbar = Scrollbar::new(ScrollbarOrientation::VerticalRight)
             .begin_symbol(Some("▲"))
@@ -82,7 +74,6 @@ fn styled_id_line(label: &'static str, prefix: &str, rest: &str, color: Color) -
     ])
 }
 
-/// Build lines for detail view content.
 fn build_detail_lines(output: &ShowOutput) -> Vec<Line<'static>> {
     let mut lines = vec![
         styled_id_line(
@@ -119,17 +110,14 @@ fn build_detail_lines(output: &ShowOutput) -> Vec<Line<'static>> {
 
     lines.push(Line::raw(""));
 
-    // Description (first line gets emoji conversion)
     lines.push(Line::styled(
         "─── Description ───",
         Style::default().fg(Color::DarkGray),
     ));
     let mut desc_lines = output.description.lines();
     if let Some(first_line) = desc_lines.next() {
-        // Apply conventional commits emoji to first line only
         let formatted = crate::conventional::format_commit_message(first_line);
         lines.push(Line::raw(formatted));
-        // Remaining lines as-is
         for desc_line in desc_lines {
             lines.push(Line::raw(desc_line.to_string()));
         }
@@ -143,7 +131,6 @@ fn build_detail_lines(output: &ShowOutput) -> Vec<Line<'static>> {
 
     lines.push(Line::raw(""));
 
-    // Diff summary
     lines.push(Line::styled(
         "─── Changed Files ───",
         Style::default().fg(Color::DarkGray),
@@ -172,7 +159,6 @@ pub(super) fn content_height(app: &App) -> Option<usize> {
         .map(|state| build_detail_lines(&state.show_output).len())
 }
 
-/// Render the status bar for detail view.
 fn render_detail_status_bar(frame: &mut Frame, area: Rect) {
     let help_text = " j/k: scroll  d: view diff  Ctrl+d/u: page  q/Esc: back  ?: help ";
     let status_bar =

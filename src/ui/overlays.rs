@@ -11,11 +11,9 @@ use crate::actions::{
 };
 use crate::app::{App, InputMode, ModalState};
 
-/// Render the help modal.
 pub(super) fn render_help(frame: &mut Frame) {
     let area = centered_rect(frame.area(), 50, 80);
 
-    // Clear the area first to avoid background bleed-through
     frame.render_widget(Clear, area);
 
     let help_lines = build_help_lines();
@@ -83,7 +81,6 @@ fn push_action(lines: &mut Vec<Line<'static>>, action: &ActionSpec) {
     ]));
 }
 
-/// Calculate a centered rectangle with given percentage of width and height.
 fn centered_rect(area: Rect, percent_x: u16, percent_y: u16) -> Rect {
     let vertical = Layout::vertical([Constraint::Percentage(percent_y)]).flex(Flex::Center);
     let horizontal = Layout::horizontal([Constraint::Percentage(percent_x)]).flex(Flex::Center);
@@ -92,7 +89,6 @@ fn centered_rect(area: Rect, percent_x: u16, percent_y: u16) -> Rect {
     area
 }
 
-/// Render the modal overlay for confirmation dialogs.
 pub(super) fn render_modal_overlay(frame: &mut Frame, app: &App) {
     let ModalState::Confirm(action) = &app.modal else {
         return;
@@ -100,7 +96,6 @@ pub(super) fn render_modal_overlay(frame: &mut Frame, app: &App) {
 
     let message = action.confirm_message();
 
-    // Calculate centered area for modal box
     let area = frame.area();
     let width = (message.len() as u16 + 6)
         .max(30)
@@ -110,10 +105,8 @@ pub(super) fn render_modal_overlay(frame: &mut Frame, app: &App) {
     let y = (area.height.saturating_sub(height)) / 2;
     let modal_area = Rect::new(x, y, width, height);
 
-    // Clear the area behind the modal box
     frame.render_widget(Clear, modal_area);
 
-    // Build the modal box
     let block = Block::default()
         .borders(Borders::ALL)
         .border_style(Style::default().fg(Color::Yellow))
@@ -123,19 +116,16 @@ pub(super) fn render_modal_overlay(frame: &mut Frame, app: &App) {
     let inner_area = block.inner(modal_area);
     frame.render_widget(block, modal_area);
 
-    // Split inner area for message and buttons
     let chunks = Layout::vertical([
-        Constraint::Length(1), // Message
-        Constraint::Length(1), // Spacing
-        Constraint::Length(1), // Buttons
+        Constraint::Length(1),
+        Constraint::Length(1),
+        Constraint::Length(1),
     ])
     .split(inner_area);
 
-    // Render message (centered)
     let message_paragraph = Paragraph::new(message).alignment(ratatui::layout::Alignment::Center);
     frame.render_widget(message_paragraph, chunks[0]);
 
-    // Render buttons
     let buttons = Line::from(vec![
         Span::styled(" [Y]es ", Style::default().fg(Color::Green).bold()),
         Span::raw("  "),
@@ -145,13 +135,11 @@ pub(super) fn render_modal_overlay(frame: &mut Frame, app: &App) {
     frame.render_widget(buttons_paragraph, chunks[2]);
 }
 
-/// Render the input overlay for text entry.
 pub(super) fn render_input_overlay(frame: &mut Frame, app: &App) {
     let Some(mode) = &app.input_mode else {
         return;
     };
 
-    // Calculate centered area for input box
     let area = frame.area();
     let width = (area.width.saturating_mul(60) / 100)
         .max(40)
@@ -161,10 +149,8 @@ pub(super) fn render_input_overlay(frame: &mut Frame, app: &App) {
     let y = (area.height.saturating_sub(height)) / 2;
     let input_area = Rect::new(x, y, width, height);
 
-    // Clear the area behind the input box
     frame.render_widget(Clear, input_area);
 
-    // Build the input box
     let title = match mode {
         InputMode::Describe => " Describe ",
         InputMode::BookmarkSet => " Set Bookmark ",
@@ -181,7 +167,6 @@ pub(super) fn render_input_overlay(frame: &mut Frame, app: &App) {
     let inner_area = block.inner(input_area);
     frame.render_widget(block, input_area);
 
-    // Render the input text
     let input_value = app.input.value();
     let display_text = if input_value.is_empty() {
         Span::styled(mode.placeholder(), Style::default().fg(Color::DarkGray))
@@ -189,12 +174,10 @@ pub(super) fn render_input_overlay(frame: &mut Frame, app: &App) {
         Span::raw(input_value)
     };
 
-    // Calculate scroll for long input
     let scroll = app.input.visual_scroll(inner_area.width as usize);
     let input_paragraph = Paragraph::new(Line::from(display_text)).scroll((0, scroll as u16));
     frame.render_widget(input_paragraph, inner_area);
 
-    // Set cursor position
     if !input_value.is_empty() || app.is_input_mode() {
         let cursor_x = app.input.visual_cursor().saturating_sub(scroll);
         let cursor_x = (cursor_x as u16).min(inner_area.width.saturating_sub(1));
